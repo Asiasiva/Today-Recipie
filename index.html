@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#d97706" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="சமையல் App" />
+  <title>தினசரி சமையல் திட்டம் & ரெசிபி App</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans Tamil & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Tamil"', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans Tamil', 'Inter', sans-serif;
+      background-color: #faf9f6;
+      color: #1f2937;
+    }
+
+    /* Full Viewport App Shell */
+    html, body, .app-shell {
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Fixed Mobile Bottom Navigation Bar */
+    .mobile-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f3f4f6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9ca3af;
+    }
+
+    @media (min-width: 768px) {
+      #app-sidebar.desktop-collapsed {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body class="app-shell overflow-hidden flex flex-col text-sm select-none sm:select-auto">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-24 md:bottom-4 right-3 z-50 flex flex-col gap-1.5 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 hidden md:hidden"></div>
+
+  <!-- App Shell: Left Sidebar + Main Workspace -->
+  <div class="flex-1 flex min-h-0 relative">
+
+    <!-- Collapsible Left Sidebar -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-80 sm:w-[345px] bg-white border-r border-amber-100 shadow-xl md:shadow-none md:static md:translate-x-0 transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col h-full">
+      
+      <!-- Sidebar Brand Header -->
+      <div class="bg-gradient-to-r from-amber-700 via-amber-600 to-orange-600 text-white px-3.5 py-2.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <div class="bg-white/20 p-1.5 rounded-lg">
+            <i data-lucide="utensils" class="w-4 h-4 text-amber-100"></i>
+          </div>
+          <div>
+            <h1 class="text-sm font-bold tracking-tight leading-tight">சமையலறை மேலாண்மை</h1>
+            <p class="text-[10px] text-amber-100">API, கையிருப்பு & வாங்க வேண்டியவை</p>
+          </div>
+        </div>
+        <button type="button" id="sidebar-close-btn" class="md:hidden p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white transition" title="பக்கப்பட்டியை மூடு">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Sidebar Scrollable Content -->
+      <div id="sidebar-scroll-area" class="flex-1 overflow-y-auto p-2.5 space-y-2.5">
+
+        <!-- Module 1: Collapsible Gemini API Settings Module -->
+        <div id="sidebar-api-card" class="bg-amber-50/70 rounded-xl border border-amber-200 overflow-hidden">
+          <button type="button" id="api-panel-toggle-btn" class="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-amber-100/50 transition">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-700"></i>
+              <span class="text-xs font-bold text-amber-950">Gemini API அமைப்புகள்</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span id="api-status-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-100 text-red-700">
+                <span id="api-dot" class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                <span id="api-status-text">இணைக்கப்படவில்லை</span>
+              </span>
+              <i id="api-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-500 transition-transform duration-200"></i>
+            </div>
+          </button>
+
+          <div id="sidebar-api-body" class="px-3 pb-2.5 pt-2 border-t border-amber-200/70 space-y-2 bg-white">
+            <div class="relative">
+              <input
+                type="password"
+                id="gemini-api-key-input"
+                placeholder="AIzaSy... Gemini API விசையை உள்ளிடவும்"
+                class="w-full text-xs rounded-lg border border-gray-300 pr-8 pl-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
+              />
+              <button type="button" id="toggle-api-visibility-btn" class="absolute right-2 top-1.5 text-gray-400 hover:text-gray-600" title="விசையைக் காட்டு/மறை">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] text-amber-800 truncate">தானியங்கி மாடல் மாற்று வசதி</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="remove-api-key-btn" class="px-2 py-1 rounded-lg text-[10px] font-semibold text-red-600 hover:bg-red-50 transition">
+                  நீக்கு
+                </button>
+                <button type="button" id="save-api-key-btn" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-amber-600 hover:bg-amber-700 text-white transition">
+                  சேமி
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Module 2: Daily Pantry Ingredients Manager -->
+        <div id="sidebar-pantry-card" class="bg-white rounded-xl border border-gray-200 p-2.5 space-y-2 shadow-2xs">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+              <i data-lucide="shopping-basket" class="w-3.5 h-3.5 text-amber-600"></i>
+              <span>இன்று கையிருப்பில் உள்ளவை</span>
+            </h2>
+            <span id="selected-count" class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">0 பொருட்கள்</span>
+          </div>
+
+          <!-- Category Filter Tabs -->
+          <div id="category-filter-tabs" class="flex items-center gap-1 overflow-x-auto pb-1">
+            <!-- Populated via JS -->
+          </div>
+
+          <!-- Quick Search Filter + Custom Ingredient Adder -->
+          <div class="space-y-1.5">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-2"></i>
+              <input
+                type="text"
+                id="ingredient-search-input"
+                placeholder="பொருளைத் தேடுங்கள் (எ.கா: தக்காளி, ரவை)..."
+                class="w-full text-xs rounded-lg border border-gray-200 bg-gray-50 pl-8 pr-7 py-1.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+              <button type="button" id="clear-search-btn" class="hidden absolute right-2 top-1.5 text-gray-400 hover:text-gray-600 text-xs font-bold">&times;</button>
+            </div>
+
+            <form id="custom-ingredient-form" class="flex gap-1">
+              <input
+                type="text"
+                id="custom-ingredient-input"
+                placeholder="புதிய பொருள் சேர் (எ.கா: காளான், பனீர்)"
+                class="flex-1 text-xs rounded-lg border border-gray-300 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+              <button type="submit" id="add-custom-ingredient-btn" class="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold transition flex items-center gap-1 shrink-0">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>சேர்</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Quick Actions for Selection -->
+          <div class="flex items-center justify-between text-[11px] py-1 border-y border-gray-100">
+            <button type="button" id="select-basics-btn" class="text-amber-700 hover:text-amber-800 font-semibold">
+              + அடிப்படைப் பொருட்கள்
+            </button>
+            <button type="button" id="clear-all-ingredients-btn" class="text-gray-500 hover:text-red-600 font-medium">
+              அனைத்தையும் நீக்கு
+            </button>
+          </div>
+
+          <!-- Categorized Ingredient Toggle Chips -->
+          <div id="ingredient-categories" class="space-y-2.5 max-h-[230px] overflow-y-auto pr-0.5">
+            <!-- Populated via JavaScript -->
+          </div>
+        </div>
+
+        <!-- Module 3: Quick Shopping List (கடைக்கு வாங்க வேண்டியவை) -->
+        <div id="sidebar-shopping-card" class="bg-emerald-50/50 rounded-xl border border-emerald-200 p-2.5 space-y-2 shadow-2xs">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+              <i data-lucide="shopping-cart" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span>கடைக்கு வாங்க வேண்டியவை</span>
+            </h2>
+            <span id="shopping-count" class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">0</span>
+          </div>
+
+          <form id="shopping-item-form" class="flex gap-1">
+            <input
+              type="text"
+              id="shopping-item-input"
+              placeholder="வாங்க வேண்டிய பொருள் சேர்..."
+              class="flex-1 text-xs rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <button type="submit" id="add-shopping-item-btn" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition shrink-0">
+              சேர்
+            </button>
+          </form>
+
+          <div id="shopping-list-container" class="space-y-1.5 max-h-36 overflow-y-auto">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Module 4: Daily Cooking Preferences -->
+        <div class="bg-white rounded-xl border border-gray-200 p-2.5 space-y-2.5 shadow-2xs">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-amber-600"></i>
+              <span>சமையல் விருப்பங்கள்</span>
+            </h2>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="people-minus-btn" class="w-6 h-6 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs flex items-center justify-center">-</button>
+              <span id="people-count-label" class="text-[11px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md min-w-[66px] text-center">4 நபர்கள்</span>
+              <button type="button" id="people-plus-btn" class="w-6 h-6 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs flex items-center justify-center">+</button>
+            </div>
+          </div>
+
+          <!-- Diet Type -->
+          <div class="grid grid-cols-3 gap-1" id="diet-selector">
+            <button type="button" data-diet="சைவம்" class="diet-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-green-50 border-green-600 text-green-800">
+              சைவம்
+            </button>
+            <button type="button" data-diet="முட்டை மட்டும்" class="diet-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-white border-gray-200 text-gray-700 hover:bg-gray-50">
+              முட்டை மட்டும்
+            </button>
+            <button type="button" data-diet="அசைவம்" class="diet-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-white border-gray-200 text-gray-700 hover:bg-gray-50">
+              அசைவம்
+            </button>
+          </div>
+
+          <!-- Spice Level -->
+          <div class="space-y-1">
+            <span class="text-[10px] font-semibold text-gray-500">காரத்தின் அளவு:</span>
+            <div class="grid grid-cols-3 gap-1" id="spice-selector">
+              <button type="button" data-spice="குறைந்த காரம்" class="spice-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-white border-gray-200 text-gray-700">
+                குறைவு
+              </button>
+              <button type="button" data-spice="மிதமான காரம்" class="spice-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-amber-50 border-amber-600 text-amber-800">
+                மிதமானது
+              </button>
+              <button type="button" data-spice="அதிக காரம்" class="spice-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-white border-gray-200 text-gray-700">
+                அதிகம்
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Sidebar Footer CTA -->
+      <div class="p-2.5 bg-gray-50 border-t border-gray-200 shrink-0">
+        <button
+          type="button"
+          id="sidebar-generate-btn"
+          class="w-full py-2.5 px-3 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-bold rounded-xl shadow-xs hover:shadow-md transition flex items-center justify-center gap-1.5 text-xs"
+        >
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>இன்றைய உணவு பரிந்துரை உருவாக்கு</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Right Main Content Area: Clean Top App Bar + Daily Meal Options -->
+    <div class="flex-1 flex flex-col min-w-0 h-full">
+
+      <!-- Clean Top Navigation Header (ONLY single sidebar toggle button on the left) -->
+      <header class="bg-white border-b border-amber-100 shrink-0 z-30">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center gap-2.5">
+          <!-- Single Sidebar Toggle Button -->
+          <button type="button" id="top-sidebar-toggle-btn" class="p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition flex items-center justify-center shrink-0" title="பக்கப்பட்டியைத் திற / மூடு">
+            <i data-lucide="panel-left" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Custom South Indian Clay Pot & Leaf App Icon SVG -->
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 via-orange-600 to-amber-700 p-1 shadow-xs flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 64 64" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M24 17C24 13 27 12 27 8" stroke="#FEF3C7" stroke-width="3" stroke-linecap="round"/>
+              <path d="M32 15C32 11 35 10 35 6" stroke="#FEF3C7" stroke-width="3" stroke-linecap="round"/>
+              <path d="M40 17C40 13 43 12 43 8" stroke="#FEF3C7" stroke-width="3" stroke-linecap="round"/>
+              <path d="M20 24H44L42 28C48 31 51 37 49 44C47 50 41 54 32 54C23 54 17 50 15 44C13 37 16 31 22 28L20 24Z" fill="#FFFBEB"/>
+              <rect x="18" y="21" width="28" height="4" rx="2" fill="#FDE68A"/>
+              <path d="M32 45C32 37 39 32 46 33C45 40 40 45 32 45Z" fill="#16A34A"/>
+              <path d="M32 45C28 40 23 38 19 39C20 44 25 46 32 45Z" fill="#22C55E"/>
+            </svg>
+          </div>
+
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-bold text-gray-900 tracking-tight truncate">தினசரி சமையல் திட்டம்</h2>
+            <p class="text-[10px] text-gray-500 hidden sm:block truncate">இன்றைய கையிருப்புக்கு ஏற்ற காலை & இரவு உணவுத் தெரிவுகள்</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Schedule Container (Scrollable App Workspace with 88px mobile bottom padding) -->
+      <main id="main-workspace" class="flex-1 overflow-y-auto pb-[88px] md:pb-6">
+        <div class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 flex flex-col gap-3">
+          
+          <!-- Active Pantry Summary Strip -->
+          <div class="bg-white rounded-xl border border-amber-200/80 px-3 py-2 flex items-center justify-between gap-2 shadow-2xs">
+            <div class="flex items-center gap-1.5 flex-wrap text-xs min-w-0">
+              <span class="font-bold text-amber-900 shrink-0">இன்றைய கையிருப்பு:</span>
+              <div id="active-pantry-pills" class="flex items-center gap-1 flex-wrap">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+            <button type="button" id="pantry-strip-edit-btn" class="text-[11px] font-bold text-amber-700 hover:text-amber-800 shrink-0 underline">
+              மாற்று
+            </button>
+          </div>
+
+          <!-- Primary Generate Action Bar -->
+          <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl border border-amber-200/90 p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shadow-2xs">
+            <div class="text-xs text-amber-950">
+              <span class="font-bold">இன்றைய சமையல் பரிந்துரை:</span>
+              <span id="pref-summary-text" class="text-amber-800">சைவம் • 4 நபர்கள் • மிதமான காரம்</span>
+            </div>
+            <button
+              type="button"
+              id="main-generate-btn"
+              class="py-2 px-3.5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-bold rounded-xl shadow-xs hover:shadow-md transition flex items-center justify-center gap-1.5 text-xs shrink-0"
+            >
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>இன்றைய உணவு பரிந்துரை உருவாக்கு</span>
+            </button>
+          </div>
+
+          <!-- Loading State Banner -->
+          <div id="loading-banner" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 text-center space-y-1.5">
+            <div class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-amber-100 text-amber-700 animate-spin">
+              <i data-lucide="loader-2" class="w-4 h-4"></i>
+            </div>
+            <h3 id="loading-title" class="text-sm font-bold text-amber-900">இன்றைய காலை & இரவு உணவு விருப்பங்கள் தயாராகின்றன...</h3>
+            <p id="loading-subtitle" class="text-xs text-amber-700">
+              நீங்கள் தேர்ந்தெடுத்த பொருட்களை மட்டுமே பயன்படுத்தி சிறந்த ரெசிபிகளைத் தேடுகிறோம்.
+            </p>
+          </div>
+
+          <!-- Empty State -->
+          <div id="empty-state" class="bg-white rounded-xl border border-dashed border-gray-300 p-5 text-center flex flex-col items-center justify-center">
+            <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-2">
+              <i data-lucide="utensils-crossed" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-sm font-bold text-gray-900 mb-1">இன்றைய சமையல் விருப்பங்களை உருவாக்குங்கள்</h3>
+            <p class="text-xs text-gray-500 max-w-md mb-3 leading-relaxed">
+              பக்கப்பட்டியில் கையிருப்பில் உள்ள பொருட்களைத் தேர்ந்தெடுத்து <strong>"இன்றைய உணவு பரிந்துரை உருவாக்கு"</strong> பொத்தானை அழுத்தவும் (API விசை இல்லாமலும் உடனடியாக இயங்கும்).
+            </p>
+            <button type="button" id="empty-generate-btn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>இப்போதே உணவுகளை உருவாக்கு</span>
+            </button>
+          </div>
+
+          <!-- Daily Meal Grid Container: 2 Columns (Breakfast Column + Dinner Column) -->
+          <div id="daily-meal-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-3 hidden">
+            
+            <!-- Breakfast Column -->
+            <section class="bg-white rounded-xl border border-orange-200/80 shadow-2xs overflow-hidden flex flex-col">
+              <div class="bg-gradient-to-r from-orange-50 to-amber-50 px-3.5 py-2 border-b border-orange-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="p-1.5 rounded-lg bg-orange-500 text-white">
+                    <i data-lucide="sunrise" class="w-4 h-4"></i>
+                  </span>
+                  <div>
+                    <h3 class="text-sm font-bold text-gray-900">இன்றைய காலை உணவு</h3>
+                    <p class="text-[10px] text-orange-800">செய்முறை பார்க்கவும் அல்லது சமைத்தவுடன் கழிக்கவும்</p>
+                  </div>
+                </div>
+                <span id="breakfast-count-badge" class="text-[11px] font-bold bg-orange-100 text-orange-800 px-2 py-0.5 rounded-full">0</span>
+              </div>
+              <div id="breakfast-options-list" class="p-2.5 space-y-2">
+                <!-- Breakfast cards injected here -->
+              </div>
+            </section>
+
+            <!-- Dinner Column -->
+            <section class="bg-white rounded-xl border border-indigo-200/80 shadow-2xs overflow-hidden flex flex-col">
+              <div class="bg-gradient-to-r from-indigo-50 to-blue-50 px-3.5 py-2 border-b border-indigo-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="p-1.5 rounded-lg bg-indigo-600 text-white">
+                    <i data-lucide="moon" class="w-4 h-4"></i>
+                  </span>
+                  <div>
+                    <h3 class="text-sm font-bold text-gray-900">இன்றைய இரவு உணவு</h3>
+                    <p class="text-[10px] text-indigo-800">செய்முறை பார்க்கவும் அல்லது சமைத்தவுடன் கழிக்கவும்</p>
+                  </div>
+                </div>
+                <span id="dinner-count-badge" class="text-[11px] font-bold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">0</span>
+              </div>
+              <div id="dinner-options-list" class="p-2.5 space-y-2">
+                <!-- Dinner cards injected here -->
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Fixed Mobile Bottom Navigation Bar (< 768px) -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav md:hidden bg-white/95 backdrop-blur-md border-t border-amber-200 shadow-[0_-4px_14px_rgba(0,0,0,0.06)] px-2 pt-1.5">
+    <div class="grid grid-cols-3 gap-1 max-w-md mx-auto">
+      <button type="button" id="nav-btn-meals" data-nav="meals" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-amber-700 bg-amber-50 font-bold transition">
+        <i data-lucide="utensils" class="w-4 h-4 mb-0.5"></i>
+        <span class="text-[11px] leading-tight">இன்றைய உணவு</span>
+      </button>
+
+      <button type="button" id="nav-btn-pantry" data-nav="pantry" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-gray-600 hover:bg-amber-50/60 font-medium transition">
+        <i data-lucide="shopping-basket" class="w-4 h-4 mb-0.5"></i>
+        <span class="text-[11px] leading-tight">பொருட்கள்</span>
+      </button>
+
+      <button type="button" id="nav-btn-shopping" data-nav="shopping" class="mobile-nav-btn relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-gray-600 hover:bg-amber-50/60 font-medium transition">
+        <div class="relative">
+          <i data-lucide="shopping-cart" class="w-4 h-4 mb-0.5"></i>
+          <span id="mobile-shopping-badge" class="hidden absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+        </div>
+        <span class="text-[11px] leading-tight">வாங்க வேண்டியவை</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Recipe Viewer Modal -->
+  <div id="recipe-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-3">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden">
+      
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-amber-600 to-orange-600 text-white px-4 py-3 flex items-start justify-between gap-3">
+        <div>
+          <span id="recipe-modal-badge" class="inline-block text-[10px] font-semibold bg-white/20 px-2 py-0.5 rounded-full mb-0.5">
+            காலை உணவு
+          </span>
+          <h3 id="recipe-modal-title" class="text-base sm:text-lg font-bold leading-snug">
+            உணவின் பெயர்
+          </h3>
+        </div>
+        <button type="button" id="modal-close-x-btn" class="p-1 rounded-lg bg-white/15 hover:bg-white/25 text-white transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div id="recipe-modal-body" class="p-4 overflow-y-auto space-y-3.5 text-xs sm:text-sm leading-relaxed">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="bg-gray-50 px-4 py-2.5 border-t flex items-center justify-between gap-2 flex-wrap">
+        <span id="recipe-servings-info" class="text-xs text-gray-500 font-medium">4 நபர்களுக்கான அளவு</span>
+        <div class="flex items-center gap-1.5 ml-auto">
+          <button type="button" id="modal-deduct-stock-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1 transition">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+            <span>இதைச் சமைத்தேன் (கழி)</span>
+          </button>
+          <button type="button" id="modal-copy-recipe-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 flex items-center gap-1">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">நகலெடு</span>
+          </button>
+          <button type="button" id="modal-close-footer-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white">
+            மூடு
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. CONSTANTS & STORAGE KEYS
+      // ==========================================
+      const STORAGE_KEYS = {
+        API_KEY: 'tamil_meal_planner_gemini_key',
+        PANTRY: 'tamil_meal_planner_pantry_v2',
+        CUSTOM_ITEMS: 'tamil_meal_planner_custom_items_v2',
+        SHOPPING_LIST: 'tamil_meal_planner_shopping_v2',
+        PREFS: 'tamil_meal_planner_prefs_v2',
+        DAILY_PLAN: 'tamil_meal_planner_daily_plan_v3',
+        RECIPE_CACHE: 'tamil_meal_planner_recipe_cache_v2'
+      };
+
+      const GEMINI_MODELS = [
+        'gemini-2.5-flash',
+        'gemini-2.5-pro',
+        'gemini-2.0-flash',
+        'gemini-1.5-flash'
+      ];
+
+      const DEFAULT_CATEGORIES = [
+        {
+          id: 'all',
+          label: 'அனைத்தும்',
+          items: []
+        },
+        {
+          id: 'grains',
+          label: 'அரிசி & தானியம்',
+          title: 'அரிசி & சிறுதானியங்கள்',
+          items: [
+            'பொன்னி அரிசி', 'பச்சரிசி', 'இட்லி அரிசி', 'வரகு', 'சாமை',
+            'ராகி', 'கம்பு', 'கோதுமை மாவு', 'ரவை', 'அவல்', 'சேமியா'
+          ]
+        },
+        {
+          id: 'pulses',
+          label: 'பருப்பு',
+          title: 'பருப்பு வகைகள்',
+          items: [
+            'துவரம் பருப்பு', 'உளுத்தம் பருப்பு', 'பாசிப் பருப்பு',
+            'கடலைப் பருப்பு', 'கொண்டைக்கடலை', 'காராமணி'
+          ]
+        },
+        {
+          id: 'vegetables',
+          label: 'காய்கறிகள்',
+          title: 'காய்கறிகள்',
+          items: [
+            'வெங்காயம்', 'தக்காளி', 'உருளைக்கிழங்கு', 'கேரட்', 'பீன்ஸ்',
+            'முருங்கைக்காய்', 'கத்தரிக்காய்', 'வெண்டைக்காய்', 'பூசணிக்காய்',
+            'கீரை வகைகள்', 'தேங்காய்'
+          ]
+        },
+        {
+          id: 'spices',
+          label: 'மசாலா & பிற',
+          title: 'மசாலா & அடிப்படைப் பொருட்கள்',
+          items: [
+            'கடுகு', 'சீரகம்', 'மிளகு', 'மஞ்சள் தூள்', 'மிளகாய் தூள்',
+            'மல்லித் தூள்', 'சாம்பார் பொடி', 'இட்லி பொடி', 'புளி',
+            'நல்லெண்ணெய்', 'கடலெண்ணெய்', 'நெய்', 'பால்', 'தயிர்', 'முட்டை', 'கோழி இறைச்சி'
+          ]
+        }
+      ];
+
+      const STAPLE_INGREDIENTS = new Set([
+        'பொன்னி அரிசி', 'பச்சரிசி', 'இட்லி அரிசி', 'கோதுமை மாவு',
+        'கடுகு', 'சீரகம்', 'மிளகு', 'மஞ்சள் தூள்', 'மிளகாய் தூள்',
+        'மல்லித் தூள்', 'சாம்பார் பொடி', 'இட்லி பொடி', 'புளி',
+        'நல்லெண்ணெய்', 'கடலெண்ணெய்', 'நெய்'
+      ]);
+
+      // Offline Smart Tamil Recipe Catalog (Used when no API key is entered or offline)
+      const OFFLINE_RECIPES_DB = {
+        breakfast: [
+          {
+            id: 'b_idli',
+            name: 'இட்லி & பாசிப்பருப்பு சாம்பார்',
+            prepTime: '20 நிமிடம்',
+            keywords: ['இட்லி அரிசி', 'உளுத்தம் பருப்பு', 'பாசிப் பருப்பு', 'துவரம் பருப்பு', 'தேங்காய்'],
+            shortNote: 'மென்மையான இட்லியுடன் சத்தான சாம்பார் மற்றும் தேங்காய் சட்னி.',
+            ingredients: ['இட்லி அரிசி - 2 கப்', 'உளுத்தம் பருப்பு - 1/2 கப்', 'பாசிப் பருப்பு - 1/2 கப்', 'வெங்காயம் - 1', 'தக்காளி - 1', 'தேங்காய் - 1/4 மூடி', 'கடுகு, சீரகம், மஞ்சள் தூள் - தேவையான அளவு'],
+            steps: [
+              'இட்லி மாவை நன்கு கலந்து இட்லி தட்டில் ஊற்றி 10-12 நிமிடங்கள் ஆவியில் வேக வைக்கவும்.',
+              'குக்கரில் பாசிப் பருப்பு, நறுக்கிய வெங்காயம், தக்காளி, மஞ்சள் தூள் சேர்த்து 3 விசில் வேக விடவும்.',
+              'கடுகு, சீரகம் தாளித்து சாம்பாரில் கொட்டி கொதிக்க விடவும்.',
+              'தேங்காய், பொட்டுக்கடலை/கடலைப்பருப்பு அரைத்து சட்னி தாளித்து சூடான இட்லியுடன் பரிமாறவும்.'
+            ]
+          },
+          {
+            id: 'b_pongal',
+            name: 'மிளகு சீரக வெண்பொங்கல்',
+            prepTime: '25 நிமிடம்',
+            keywords: ['பச்சரிசி', 'பொன்னி அரிசி', 'பாசிப் பருப்பு', 'மிளகு', 'சீரகம்', 'நெய்'],
+            shortNote: 'நெய் மணக்கும் பாரம்பரிய காலை வெண்பொங்கல்.',
+            ingredients: ['பச்சரிசி - 1 கப்', 'பாசிப் பருப்பு - 1/2 கப்', 'மிளகு - 1 தேக்கரண்டி', 'சீரகம் - 1 தேக்கரண்டி', 'நெய் - 2 மேசைக்கரண்டி', 'தேங்காய் - 1/4 மூடி'],
+            steps: [
+              'பச்சரிசி மற்றும் பாசிப் பருப்பை நன்கு கழுவி 4.5 கப் தண்ணீர் சேர்த்து குக்கரில் 4 விசில் குழைய வேக விடவும்.',
+              'சிறிய வாணலியில் நெய் ஊற்றி மிளகு, சீரகம் தாளித்து பொங்கலில் சேர்த்து நன்கு கிளறவும்.',
+              'தேங்காய் சட்னி அல்லது சாம்பாருடன் சூடாகப் பரிமாறவும்.'
+            ]
+          },
+          {
+            id: 'b_upma',
+            name: 'காய்கறி ரவை கிச்சடி',
+            prepTime: '15 நிமிடம்',
+            keywords: ['ரவை', 'வெங்காயம்', 'தக்காளி', 'கேரட்', 'பீன்ஸ்', 'கடுகு'],
+            shortNote: 'குறைந்த நேரத்தில் சத்தான காய்கறிகளுடன் கூடிய ரவை கிச்சடி.',
+            ingredients: ['ரவை - 1 கப்', 'வெங்காயம் - 1', 'தக்காளி - 1', 'கேரட் & பீன்ஸ் - 1/2 கப்', 'கடுகு, கடலைப் பருப்பு - 1 தேக்கரண்டி', 'மஞ்சள் தூள் - 1/4 தேக்கரண்டி'],
+            steps: [
+              'ரவையை வாணலியில் லேசாக வறுத்து தனியே எடுத்து வைக்கவும்.',
+              'எண்ணெய் ஊற்றி கடுகு, கடலைப் பருப்பு தாளித்து வெங்காயம், தக்காளி மற்றும் காய்கறிகளை வதக்கவும்.',
+              '2.5 கப் தண்ணீர், உப்பு, மஞ்சள் தூள் சேர்த்து கொதித்ததும் ரவையைத் தூவி கிளறி 5 நிமிடம் மூடி வேக விடவும்.'
+            ]
+          },
+          {
+            id: 'b_wheat_dosa',
+            name: 'உடனடி கோதுமை தோசை & தக்காளி சட்னி',
+            prepTime: '20 நிமிடம்',
+            keywords: ['கோதுமை மாவு', 'வெங்காயம்', 'தக்காளி', 'மிளகாய் தூள்'],
+            shortNote: 'மாவு அரைக்கத் தேவையில்லாத சத்தான கோதுமை தோசை.',
+            ingredients: ['கோதுமை மாவு - 1.5 கப்', 'வெங்காயம் - 2', 'தக்காளி - 2', 'சீரகம் - 1 தேக்கரண்டி', 'மிளகாய் தூள் - 1 தேக்கரண்டி', 'நல்லெண்ணெய் - தேவையான அளவு'],
+            steps: [
+              'கோதுமை மாவில் உப்பு, சீரகம், பொடியாக நறுக்கிய வெங்காயம் மற்றும் தண்ணீர் சேர்த்து தோசை மாவு பதத்திற்கு கரைக்கவும்.',
+              'தோசைக்கல்லில் மெல்லிய தோசைகளாக வார்த்து இருபுறமும் வேக விடவும்.',
+              'வெங்காயம், தக்காளி, மிளகாய் தூள் வதக்கி அரைத்து தாளித்த கார சட்னியுடன் பரிமாறவும்.'
+            ]
+          },
+          {
+            id: 'b_poha',
+            name: 'அவல் உப்புமா',
+            prepTime: '12 நிமிடம்',
+            keywords: ['அவல்', 'வெங்காயம்', 'கடுகு', 'தேங்காய்', 'கடலைப் பருப்பு'],
+            shortNote: '10 நிமிடத்தில் தயாராகும் எளிமையான அவல் காலை உணவு.',
+            ingredients: ['கெட்டி அவல் - 2 கப்', 'வெங்காயம் - 1', 'கடுகு, கடலைப் பருப்பு - 1 தேக்கரண்டி', 'மஞ்சள் தூள் - 1/4 தேக்கரண்டி', 'தேங்காய் துருவல் - 2 மேசைக்கரண்டி'],
+            steps: [
+              'அவலை தண்ணீரில் 2 முறை கழுவி 5 நிமிடம் ஊற வைத்து நீர் வடிக்கவும்.',
+              'வாணலியில் எண்ணெய் ஊற்றி கடுகு, கடலைப் பருப்பு, வெங்காயம் தாளிக்கவும்.',
+              'மஞ்சள் தூள், உப்பு சேர்த்து ஊறிய அவல் மற்றும் தேங்காய் துருவல் போட்டு கிளறி இறக்கவும்.'
+            ]
+          },
+          {
+            id: 'b_egg_dosa',
+            name: 'முட்டை தோசை & தேங்காய் சட்னி',
+            prepTime: '15 நிமிடம்',
+            keywords: ['முட்டை', 'இட்லி அரிசி', 'வெங்காயம்', 'மிளகு'],
+            shortNote: 'புரதச்சத்து நிறைந்த சுவையான முட்டை தோசை.',
+            ingredients: ['தோசை மாவு - 2 கப்', 'முட்டை - 2', 'வெங்காயம் - 1', 'மிளகு தூள் - 1 தேக்கரண்டி', 'நல்லெண்ணெய் - தேவையான அளவு'],
+            steps: [
+              'சூடான தோசைக்கல்லில் மாவை ஊற்றி பரப்பவும்.',
+              'அதன் மேல் முட்டையை உடைத்து ஊற்றி, நறுக்கிய வெங்காயம் மற்றும் மிளகு தூள் தூவவும்.',
+              'எண்ணெய் விட்டு இருபுறமும் பொன்னிறமாக வேக வைத்து சட்னியுடன் பரிமாறவும்.'
+            ]
+          }
+        ],
+        dinner: [
+          {
+            id: 'd_chapathi',
+            name: 'கோதுமை சப்பாத்தி & உருளைக்கிழங்கு மசாலா',
+            prepTime: '25 நிமிடம்',
+            keywords: ['கோதுமை மாவு', 'உருளைக்கிழங்கு', 'வெங்காயம்', 'தக்காளி'],
+            shortNote: 'இரவு உணவிற்கு ஏற்ற மிருதுவான சப்பாத்தி மற்றும் உருளை மசாலா.',
+            ingredients: ['கோதுமை மாவு - 2 கப்', 'உருளைக்கிழங்கு - 3', 'வெங்காயம் - 2', 'தக்காளி - 1', 'மஞ்சள் தூள், மிளகாய் தூள் - தேவையான அளவு'],
+            steps: [
+              'கோதுமை மாவில் உப்பு, வெதுவெதுப்பான நீர் சேர்த்து மிருதுவாகப் பிசைந்து 15 நிமிடம் ஊற விடவும்.',
+              'உருளைக்கிழங்கை வேக வைத்து மசித்து, தாளித்த வெங்காயம் தக்காளி மசாலாவுடன் சேர்த்து கிரேவி தயாரிக்கவும்.',
+              'மாவை சப்பாத்திகளாகத் தேய்த்து சூடான தவாவில் சுட்டு மசாலாவுடன் பரிமாறவும்.'
+            ]
+          },
+          {
+            id: 'd_dosa_podi',
+            name: 'மொறுமொறு தோசை & இட்லி பொடி',
+            prepTime: '15 நிமிடம்',
+            keywords: ['இட்லி அரிசி', 'உளுத்தம் பருப்பு', 'இட்லி பொடி', 'நல்லெண்ணெய்'],
+            shortNote: 'எளிமையான மற்றும் சுவையான இரவு டிபன்.',
+            ingredients: ['தோசை மாவு - 3 கப்', 'இட்லி பொடி - 3 மேசைக்கரண்டி', 'நல்லெண்ணெய் - 2 மேசைக்கரண்டி'],
+            steps: [
+              'தோசைக்கல்லை சூடாக்கி மாவை மெல்லியதாக வட்டமாக ஊற்றவும்.',
+              'சுற்றிலும் நல்லெண்ணெய் விட்டு மொறுமொறுப்பாக வெந்ததும் எடுக்கவும்.',
+              'நல்லெண்ணெய் குழைத்த இட்லி பொடியுடன் சூடாகப் பரிமாறவும்.'
+            ]
+          },
+          {
+            id: 'd_arisi_paruppu',
+            name: 'கொங்குநாடு அரிசிம்பருப்பு சாதம்',
+            prepTime: '25 நிமிடம்',
+            keywords: ['பொன்னி அரிசி', 'துவரம் பருப்பு', 'தக்காளி', 'வெங்காயம்', 'சீரகம்'],
+            shortNote: 'ஒரே குக்கரில் எளிதாகச் சமைக்கக்கூடிய சத்தான இரவு உணவு.',
+            ingredients: ['பொன்னி அரிசி - 1 கப்', 'துவரம் பருப்பு - 1/3 கப்', 'வெங்காயம் - 1', 'தக்காளி - 2', 'சீரகம், மஞ்சள் தூள், மிளகாய் தூள் - தேவையான அளவு'],
+            steps: [
+              'குக்கரில் எண்ணெய் ஊற்றி கடுகு, சீரகம், வெங்காயம், தக்காளி வதக்கவும்.',
+              'மஞ்சள் தூள், மிளகாய் தூள் சேர்த்து கழுவிய அரிசி மற்றும் துவரம் பருப்பைப் போடவும்.',
+              '3 கப் தண்ணீர் மற்றும் உப்பு சேர்த்து 3 விசில் வேக விட்டு நெய் ஊற்றிப் பரிமாறவும்.'
+            ]
+          },
+          {
+            id: 'd_semiya',
+            name: 'சேமியா காய்கறி உப்புமா',
+            prepTime: '15 நிமிடம்',
+            keywords: ['சேமியா', 'வெங்காயம்', 'கேரட்', 'கடுகு', 'தேங்காய்'],
+            shortNote: 'இரவில் லேசாகச் சாப்பிட ஏற்ற சுவையான சேமியா உப்புமா.',
+            ingredients: ['சேமியா - 2 கப்', 'வெங்காயம் - 1', 'கேரட் - 1', 'கடுகு, கடலைப் பருப்பு - 1 தேக்கரண்டி', 'தேங்காய் துருவல் - 2 மேசைக்கரண்டி'],
+            steps: [
+              'சேமியாவை சிறிது எண்ணெயில் வறுத்து எடுத்துக் கொள்ளவும்.',
+              'கடுகு, கடலைப் பருப்பு, வெங்காயம், கேரட் வதக்கி 2.5 கப் தண்ணீர் ஊற்றி கொதிக்க விடவும்.',
+              'சேமியா சேர்த்து நீர் வற்றியதும் தேங்காய் துருவல் தூவி இறக்கவும்.'
+            ]
+          },
+          {
+            id: 'd_curd_rice',
+            name: 'தாளித்த தயிர் சாதம் & உருளை வறுவல்',
+            prepTime: '15 நிமிடம்',
+            keywords: ['பொன்னி அரிசி', 'தயிர்', 'பால்', 'கடுகு', 'உருளைக்கிழங்கு'],
+            shortNote: 'வயிற்றுக்கு இதமான குளிர்ச்சியான இரவு உணவு.',
+            ingredients: ['வடித்த சாதம் - 2 கப்', 'தயிர் - 1 கப்', 'பால் - 1/2 கப்', 'கடுகு, உளுத்தம் பருப்பு - 1 தேக்கரண்டி', 'உருளைக்கிழங்கு - 2'],
+            steps: [
+              'சூடான சாதத்தை நன்கு மசித்து பால் மற்றும் தயிர் சேர்த்து கலக்கவும்.',
+              'கடுகு, உளுத்தம் பருப்பு தாளித்து சாதத்தில் கொட்டவும்.',
+              'உருளைக்கிழங்கை மிளகாய் தூள், மஞ்சள் தூள் போட்டு வறுத்து சேர்த்துப் பரிமாறவும்.'
+            ]
+          },
+          {
+            id: 'd_chicken_gravy',
+            name: 'சப்பாத்தி & மிளகு கோழி வறுவல்',
+            prepTime: '30 நிமிடம்',
+            keywords: ['கோழி இறைச்சி', 'கோதுமை மாவு', 'வெங்காயம்', 'தக்காளி', 'மிளகு'],
+            shortNote: 'சுவையான அசைவ இரவு விருந்து.',
+            ingredients: ['கோழி இறைச்சி - 250 கிராம்', 'கோதுமை மாவு - 2 கப்', 'வெங்காயம் - 2', 'தக்காளி - 2', 'மிளகு தூள், மல்லித் தூள் - 1 மேசைக்கரண்டி'],
+            steps: [
+              'வெங்காயம், தக்காளி வதக்கி சுத்தம் செய்த கோழி இறைச்சி மற்றும் மசாலா பொடிகள் சேர்த்து நன்கு வேக விடவும்.',
+              'இறுதியில் மிளகு தூள் தூவி இறக்கவும்.',
+              'சூடான சப்பாத்தியுடன் பரிமாறவும்.'
+            ]
+          }
+        ]
+      };
+
+      // ==========================================
+      // 2. APPLICATION STATE
+      // ==========================================
+      const state = {
+        selectedIngredients: new Set(),
+        customIngredients: [],
+        shoppingList: [],
+        activeCategoryTab: 'all',
+        diet: 'சைவம்',
+        spiceLevel: 'மிதமான காரம்',
+        peopleCount: 4,
+        isApiPanelOpen: true,
+        dailyPlan: { breakfast: [], dinner: [] },
+        recipeCache: {},
+        currentModalRecipeText: '',
+        activeModalMeal: null
+      };
+
+      // ==========================================
+      // 3. GITHUB PAGES SINGLE-FILE PWA SETUP
+      // ==========================================
+      function initGitHubPagesSingleFilePwa() {
+        try {
+          function createAppIconDataUrl(size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return '';
+
+            const grad = ctx.createLinearGradient(0, 0, size, size);
+            grad.addColorStop(0, '#f59e0b');
+            grad.addColorStop(0.5, '#ea580c');
+            grad.addColorStop(1, '#b45309');
+
+            const r = size * 0.22;
+            ctx.beginPath();
+            ctx.moveTo(r, 0);
+            ctx.lineTo(size - r, 0);
+            ctx.quadraticCurveTo(size, 0, size, r);
+            ctx.lineTo(size, size - r);
+            ctx.quadraticCurveTo(size, size, size - r, size);
+            ctx.lineTo(r, size);
+            ctx.quadraticCurveTo(0, size, 0, size - r);
+            ctx.lineTo(0, r);
+            ctx.quadraticCurveTo(0, 0, r, 0);
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // Steam lines
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = Math.max(2, size * 0.035);
+            ctx.lineCap = 'round';
+            [0.38, 0.5, 0.62].forEach((xRatio, idx) => {
+              const x = size * xRatio;
+              const topY = idx === 1 ? size * 0.14 : size * 0.17;
+              ctx.beginPath();
+              ctx.moveTo(x, size * 0.27);
+              ctx.quadraticCurveTo(x + size * 0.03, size * 0.21, x, topY);
+              ctx.stroke();
+            });
+
+            // Clay Pot Body
+            ctx.fillStyle = '#fffbeb';
+            ctx.beginPath();
+            ctx.ellipse(size * 0.5, size * 0.62, size * 0.27, size * 0.21, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Clay Pot Rim
+            ctx.fillStyle = '#fde68a';
+            ctx.fillRect(size * 0.3, size * 0.36, size * 0.4, size * 0.07);
+
+            // Curry Leaf Accent
+            ctx.fillStyle = '#16a34a';
+            ctx.beginPath();
+            ctx.ellipse(size * 0.54, size * 0.63, size * 0.11, size * 0.055, -0.45, 0, Math.PI * 2);
+            ctx.fill();
+
+            return canvas.toDataURL('image/png');
+          }
+
+          const icon192 = createAppIconDataUrl(192);
+          const icon512 = createAppIconDataUrl(512);
+
+          if (icon192) {
+            const appleIcon = document.createElement('link');
+            appleIcon.rel = 'apple-touch-icon';
+            appleIcon.href = icon192;
+            document.head.appendChild(appleIcon);
+
+            const favicon = document.createElement('link');
+            favicon.rel = 'icon';
+            favicon.type = 'image/png';
+            favicon.href = icon192;
+            document.head.appendChild(favicon);
+          }
+
+          const manifestObj = {
+            name: 'தினசரி சமையல் திட்டம் & ரெசிபி App',
+            short_name: 'சமையல் App',
+            description: 'இன்றைய சமையல் பொருட்களுக்கு ஏற்ற காலை மற்றும் இரவு ரெசிபி திட்டம்',
+            start_url: './',
+            display: 'standalone',
+            background_color: '#faf9f6',
+            theme_color: '#d97706',
+            orientation: 'portrait-primary',
+            icons: [
+              ...(icon192 ? [{ src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }] : []),
+              ...(icon512 ? [{ src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] : [])
+            ]
+          };
+
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+          document.head.appendChild(manifestLink);
+        } catch (err) {
+          console.warn('PWA setup skipped:', err);
+        }
+      }
+
+      // ==========================================
+      // 4. STORAGE HELPERS
+      // ==========================================
+      function loadStateFromStorage() {
+        try {
+          const savedPantry = JSON.parse(localStorage.getItem(STORAGE_KEYS.PANTRY) || 'null');
+          if (Array.isArray(savedPantry) && savedPantry.length > 0) {
+            state.selectedIngredients = new Set(savedPantry);
+          } else {
+            selectBasicEssentials(false);
+          }
+
+          const savedCustom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_ITEMS) || '[]');
+          if (Array.isArray(savedCustom)) state.customIngredients = savedCustom;
+
+          const savedShopping = JSON.parse(localStorage.getItem(STORAGE_KEYS.SHOPPING_LIST) || '[]');
+          if (Array.isArray(savedShopping)) state.shoppingList = savedShopping;
+
+          const savedPrefs = JSON.parse(localStorage.getItem(STORAGE_KEYS.PREFS) || 'null');
+          if (savedPrefs) {
+            state.diet = savedPrefs.diet || 'சைவம்';
+            state.spiceLevel = savedPrefs.spiceLevel || 'மிதமான காரம்';
+            state.peopleCount = savedPrefs.peopleCount || 4;
+          }
+
+          const savedDaily = JSON.parse(localStorage.getItem(STORAGE_KEYS.DAILY_PLAN) || 'null');
+          if (savedDaily && Array.isArray(savedDaily.breakfast) && Array.isArray(savedDaily.dinner)) {
+            state.dailyPlan = savedDaily;
+          }
+
+          const savedRecipes = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECIPE_CACHE) || '{}');
+          if (savedRecipes && typeof savedRecipes === 'object') {
+            state.recipeCache = savedRecipes;
+          }
+        } catch (e) {
+          console.error('Error loading storage:', e);
+        }
+      }
+
+      function savePantryToStorage() {
+        localStorage.setItem(STORAGE_KEYS.PANTRY, JSON.stringify([...state.selectedIngredients]));
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_ITEMS, JSON.stringify(state.customIngredients));
+      }
+
+      function saveShoppingToStorage() {
+        localStorage.setItem(STORAGE_KEYS.SHOPPING_LIST, JSON.stringify(state.shoppingList));
+      }
+
+      function savePreferencesToStorage() {
+        localStorage.setItem(STORAGE_KEYS.PREFS, JSON.stringify({
+          diet: state.diet,
+          spiceLevel: state.spiceLevel,
+          peopleCount: state.peopleCount
+        }));
+      }
+
+      function savePlanToStorage() {
+        localStorage.setItem(STORAGE_KEYS.DAILY_PLAN, JSON.stringify(state.dailyPlan));
+      }
+
+      function saveRecipeCacheToStorage() {
+        localStorage.setItem(STORAGE_KEYS.RECIPE_CACHE, JSON.stringify(state.recipeCache));
+      }
+
+      // ==========================================
+      // 5. SIDEBAR & MOBILE BOTTOM NAVIGATION
+      // ==========================================
+      function toggleSidebar(forceOpen) {
+        const sidebar = document.getElementById('app-sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (!sidebar || !backdrop) return;
+
+        const isDesktop = window.innerWidth >= 768;
+        if (isDesktop) {
+          const shouldCollapse = typeof forceOpen === 'boolean'
+            ? !forceOpen
+            : !sidebar.classList.contains('desktop-collapsed');
+          sidebar.classList.toggle('desktop-collapsed', shouldCollapse);
+          backdrop.classList.add('hidden');
+          return;
+        }
+
+        const shouldOpen = typeof forceOpen === 'boolean'
+          ? forceOpen
+          : sidebar.classList.contains('-translate-x-full');
+
+        if (shouldOpen) {
+          sidebar.classList.remove('-translate-x-full');
+          backdrop.classList.remove('hidden');
+        } else {
+          sidebar.classList.add('-translate-x-full');
+          backdrop.classList.add('hidden');
+          setActiveMobileNavTab('meals');
+        }
+      }
+
+      function setActiveMobileNavTab(tabName) {
+        ['meals', 'pantry', 'shopping'].forEach(t => {
+          const btn = document.getElementById(`nav-btn-${t}`);
+          if (!btn) return;
+          if (t === tabName) {
+            btn.className = 'mobile-nav-btn relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-amber-700 bg-amber-50 font-bold transition';
+          } else {
+            btn.className = 'mobile-nav-btn relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-gray-600 hover:bg-amber-50/60 font-medium transition';
+          }
+        });
+      }
+
+      function handleMobileNav(tabName) {
+        setActiveMobileNavTab(tabName);
+
+        if (tabName === 'meals') {
+          toggleSidebar(false);
+          const workspace = document.getElementById('main-workspace');
+          if (workspace) workspace.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        if (tabName === 'pantry') {
+          toggleSidebar(true);
+          setTimeout(() => {
+            const pantryCard = document.getElementById('sidebar-pantry-card');
+            if (pantryCard) pantryCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 150);
+          return;
+        }
+
+        if (tabName === 'shopping') {
+          toggleSidebar(true);
+          setTimeout(() => {
+            const shoppingCard = document.getElementById('sidebar-shopping-card');
+            const shoppingInput = document.getElementById('shopping-item-input');
+            if (shoppingCard) shoppingCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (shoppingInput) shoppingInput.focus();
+          }, 150);
+        }
+      }
+
+      // ==========================================
+      // 6. SIDEBAR API KEY MANAGEMENT
+      // ==========================================
+      function getApiKey() {
+        return localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
+      }
+
+      function toggleSidebarApiPanel(forceOpen) {
+        const body = document.getElementById('sidebar-api-body');
+        const chevron = document.getElementById('api-chevron');
+        if (!body || !chevron) return;
+
+        state.isApiPanelOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.isApiPanelOpen;
+        if (state.isApiPanelOpen) {
+          body.classList.remove('hidden');
+          chevron.style.transform = 'rotate(180deg)';
+        } else {
+          body.classList.add('hidden');
+          chevron.style.transform = 'rotate(0deg)';
+        }
+      }
+
+      function updateApiStatusIndicator() {
+        const key = getApiKey();
+        const input = document.getElementById('gemini-api-key-input');
+        const dot = document.getElementById('api-dot');
+        const badge = document.getElementById('api-status-badge');
+        const statusText = document.getElementById('api-status-text');
+
+        if (input && key) input.value = key;
+
+        if (key && key.length > 10) {
+          if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-green-600';
+          if (badge) badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-green-100 text-green-800';
+          if (statusText) statusText.textContent = 'இணைக்கப்பட்டது';
+          toggleSidebarApiPanel(false);
+        } else {
+          if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-red-500';
+          if (badge) badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-100 text-red-700';
+          if (statusText) statusText.textContent = 'இணைக்கப்படவில்லை';
+          toggleSidebarApiPanel(true);
+        }
+      }
+
+      function saveApiKey() {
+        const input = document.getElementById('gemini-api-key-input');
+        const val = input ? input.value.trim() : '';
+        if (!val) {
+          showToast('சரியான Gemini API விசையை உள்ளிடவும்.', 'error');
+          return;
+        }
+        localStorage.setItem(STORAGE_KEYS.API_KEY, val);
+        updateApiStatusIndicator();
+        showToast('Gemini API விசை சேமிக்கப்பட்டது!', 'success');
+      }
+
+      function removeApiKey() {
+        localStorage.removeItem(STORAGE_KEYS.API_KEY);
+        const input = document.getElementById('gemini-api-key-input');
+        if (input) input.value = '';
+        updateApiStatusIndicator();
+        showToast('API விசை நீக்கப்பட்டது.', 'info');
+      }
+
+      // ==========================================
+      // 7. PANTRY INGREDIENTS & SHOPPING LIST
+      // ==========================================
+      function renderCategoryFilterTabs() {
+        const container = document.getElementById('category-filter-tabs');
+        if (!container) return;
+
+        container.innerHTML = DEFAULT_CATEGORIES.map(cat => {
+          const isActive = state.activeCategoryTab === cat.id;
+          const activeStyle = isActive
+            ? 'bg-amber-600 text-white border-amber-600 font-bold'
+            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-amber-50';
+          return `
+            <button type="button" data-cat-tab="${cat.id}" class="px-2 py-1 rounded-lg text-[10px] border shrink-0 transition ${activeStyle}">
+              ${escapeHtml(cat.label)}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderIngredientCategories() {
+        const container = document.getElementById('ingredient-categories');
+        const searchInput = document.getElementById('ingredient-search-input');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+        if (!container) return;
+
+        const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        if (clearSearchBtn) clearSearchBtn.classList.toggle('hidden', query.length === 0);
+
+        let categories = DEFAULT_CATEGORIES.filter(c => c.id !== 'all');
+        if (state.customIngredients.length > 0) {
+          categories = [
+            { id: 'custom', title: 'நீங்கள் சேர்த்த பொருட்கள்', items: state.customIngredients, isCustom: true },
+            ...categories
+          ];
+        }
+
+        if (state.activeCategoryTab !== 'all') {
+          categories = categories.filter(c => c.id === state.activeCategoryTab || c.isCustom);
+        }
+
+        container.innerHTML = '';
+        let hasMatches = false;
+
+        categories.forEach(cat => {
+          const filteredItems = query
+            ? cat.items.filter(item => item.toLowerCase().includes(query))
+            : cat.items;
+
+          if (filteredItems.length === 0) return;
+          hasMatches = true;
+
+          const chipsHtml = filteredItems.map(item => {
+            const isSelected = state.selectedIngredients.has(item);
+            const activeClass = isSelected
+              ? 'bg-amber-600 text-white border-amber-600 font-semibold shadow-2xs'
+              : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-amber-50 hover:border-amber-300';
+
+            const deleteBtn = cat.isCustom
+              ? `<span data-delete-custom="${escapeHtml(item)}" title="நிரந்தரமாக நீக்கு" class="ml-1 px-1 rounded-full hover:bg-black/20 text-[10px]">&times;</span>`
+              : '';
+
+            return `
+              <button
+                type="button"
+                data-toggle-ing="${escapeHtml(item)}"
+                class="inline-flex items-center px-2 py-1 rounded-lg text-[11px] border transition cursor-pointer ${activeClass}"
+              >
+                <span>${isSelected ? '✓ ' : ''}${escapeHtml(item)}</span>
+                ${deleteBtn}
+              </button>
+            `;
+          }).join('');
+
+          const block = document.createElement('div');
+          block.className = 'space-y-1';
+          block.innerHTML = `
+            <div class="text-[11px] font-bold text-gray-600">${escapeHtml(cat.title)}</div>
+            <div class="flex flex-wrap gap-1">${chipsHtml}</div>
+          `;
+          container.appendChild(block);
+        });
+
+        if (!hasMatches) {
+          container.innerHTML = `<p class="text-xs text-gray-400 text-center py-3">பொருள் கிடைக்கவில்லை. மேலே உள்ள பெட்டியில் சேர்க்கவும்.</p>`;
+        }
+      }
+
+      function toggleIngredient(item) {
+        if (state.selectedIngredients.has(item)) {
+          state.selectedIngredients.delete(item);
+        } else {
+          state.selectedIngredients.add(item);
+        }
+        savePantryToStorage();
+        renderIngredientCategories();
+        updateSelectedCountUI();
+      }
+
+      function selectBasicEssentials(notify = true) {
+        const basics = [
+          'பொன்னி அரிசி', 'இட்லி அரிசி', 'உளுத்தம் பருப்பு', 'துவரம் பருப்பு', 'பாசிப் பருப்பு',
+          'கோதுமை மாவு', 'ரவை', 'வெங்காயம்', 'தக்காளி', 'உருளைக்கிழங்கு',
+          'தேங்காய்', 'கடுகு', 'சீரகம்', 'மிளகு', 'மிளகாய் தூள்', 'சாம்பார் பொடி', 'நல்லெண்ணெய்'
+        ];
+        basics.forEach(item => state.selectedIngredients.add(item));
+        savePantryToStorage();
+        renderIngredientCategories();
+        updateSelectedCountUI();
+        if (notify) showToast('அடிப்படை சமையல் பொருட்கள் சேர்க்கப்பட்டன.', 'info');
+      }
+
+      function clearAllIngredients() {
+        state.selectedIngredients.clear();
+        savePantryToStorage();
+        renderIngredientCategories();
+        updateSelectedCountUI();
+        showToast('அனைத்து பொருட்களும் நீக்கப்பட்டன.', 'info');
+      }
+
+      function updateSelectedCountUI() {
+        const count = state.selectedIngredients.size;
+        const badge = document.getElementById('selected-count');
+        if (badge) badge.textContent = `${count} பொருட்கள்`;
+
+        const pillsContainer = document.getElementById('active-pantry-pills');
+        if (!pillsContainer) return;
+
+        const items = [...state.selectedIngredients];
+        if (items.length === 0) {
+          pillsContainer.innerHTML = `<span class="text-gray-400 italic">பொருட்கள் எதுவும் தேர்ந்தெடுக்கப்படவில்லை</span>`;
+          return;
+        }
+
+        const visible = items.slice(0, 10);
+        const extra = items.length - visible.length;
+        pillsContainer.innerHTML = visible.map(item =>
+          `<button type="button" data-quick-remove-ing="${escapeHtml(item)}" title="நீக்க கிளிக் செய்க" class="px-2 py-0.5 rounded-md bg-amber-50 hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-amber-900 border border-amber-200 text-[11px] transition">${escapeHtml(item)} &times;</button>`
+        ).join('') + (extra > 0 ? `<span class="px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 text-[11px] font-semibold">+${extra} மேலும்</span>` : '');
+      }
+
+      function renderShoppingList() {
+        const container = document.getElementById('shopping-list-container');
+        const countEl = document.getElementById('shopping-count');
+        const mobileBadge = document.getElementById('mobile-shopping-badge');
+        const total = state.shoppingList.length;
+
+        if (countEl) countEl.textContent = `${total}`;
+        if (mobileBadge) {
+          mobileBadge.textContent = `${total}`;
+          mobileBadge.classList.toggle('hidden', total === 0);
+        }
+        if (!container) return;
+
+        if (total === 0) {
+          container.innerHTML = `<p class="text-[11px] text-emerald-700/70 italic">வாங்க வேண்டிய பொருட்கள் எதுவும் இல்லை.</p>`;
+          return;
+        }
+
+        container.innerHTML = state.shoppingList.map(item => `
+          <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200 text-xs">
+            <span class="font-medium text-emerald-950 truncate">${escapeHtml(item)}</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-restore-shopping="${escapeHtml(item)}" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition">
+                வாங்கியாயிற்று
+              </button>
+              <button type="button" data-remove-shopping="${escapeHtml(item)}" title="நீக்கு" class="px-1.5 py-0.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 font-bold">
+                &times;
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function applyPreferencesToUI() {
+        document.querySelectorAll('.diet-btn').forEach(btn => {
+          const isMatch = btn.dataset.diet === state.diet;
+          btn.className = isMatch
+            ? 'diet-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-green-50 border-green-600 text-green-800'
+            : 'diet-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-white border-gray-200 text-gray-700 hover:bg-gray-50';
+        });
+
+        document.querySelectorAll('.spice-btn').forEach(btn => {
+          const isMatch = btn.dataset.spice === state.spiceLevel;
+          btn.className = isMatch
+            ? 'spice-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-amber-50 border-amber-600 text-amber-800'
+            : 'spice-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-white border-gray-200 text-gray-700';
+        });
+
+        const peopleLabel = document.getElementById('people-count-label');
+        if (peopleLabel) peopleLabel.textContent = `${state.peopleCount} நபர்கள்`;
+
+        const summaryText = document.getElementById('pref-summary-text');
+        if (summaryText) summaryText.textContent = `${state.diet} • ${state.peopleCount} நபர்கள் • ${state.spiceLevel}`;
+      }
+
+      // ==========================================
+      // 8. GEMINI API WITH MODEL FALLBACK + OFFLINE ENGINE
+      // ==========================================
+      async function callGeminiWithFallback(promptText) {
+        const apiKey = getApiKey();
+        if (!apiKey) throw new Error('NO_API_KEY');
+
+        let lastError = null;
+        for (const model of GEMINI_MODELS) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: promptText }] }],
+                generationConfig: {
+                  temperature: 0.7,
+                  responseMimeType: 'application/json'
+                }
+              })
+            });
+
+            if (!response.ok) {
+              const errData = await response.json().catch(() => ({}));
+              const errMsg = errData?.error?.message || `HTTP ${response.status}`;
+              lastError = new Error(errMsg);
+              continue;
+            }
+
+            const data = await response.json();
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('Empty response');
+
+            const cleaned = rawText.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+            return JSON.parse(cleaned);
+          } catch (err) {
+            lastError = err;
+          }
+        }
+        throw lastError || new Error('API Error');
+      }
+
+      function generateOfflineSmartMeals() {
+        const selected = state.selectedIngredients;
+
+        function rankAndPick(pool) {
+          let filteredPool = pool;
+          if (state.diet === 'சைவம்') {
+            filteredPool = pool.filter(r => !r.keywords.includes('முட்டை') && !r.keywords.includes('கோழி இறைச்சி'));
+          } else if (state.diet === 'முட்டை மட்டும்') {
+            filteredPool = pool.filter(r => !r.keywords.includes('கோழி இறைச்சி'));
+          }
+
+          const scored = filteredPool.map(recipe => {
+            const matched = recipe.keywords.filter(k => selected.has(k));
+            return {
+              ...recipe,
+              matchScore: matched.length,
+              usedIngredients: matched.length > 0 ? matched : recipe.keywords.slice(0, 3)
+            };
+          });
+
+          scored.sort((a, b) => b.matchScore - a.matchScore);
+          return scored.slice(0, 4);
+        }
+
+        return {
+          breakfast: rankAndPick(OFFLINE_RECIPES_DB.breakfast),
+          dinner: rankAndPick(OFFLINE_RECIPES_DB.dinner)
+        };
+      }
+
+      async function generateDailyPlan() {
+        if (state.selectedIngredients.size < 1) {
+          showToast('குறைந்தது 1 சமையல் பொருளையாவது தேர்ந்தெடுக்கவும்.', 'error');
+          return;
+        }
+
+        toggleSidebar(false);
+        const apiKey = getApiKey();
+
+        // Instant Offline Recipe Engine if no API Key is saved
+        if (!apiKey || apiKey.length < 10) {
+          state.dailyPlan = generateOfflineSmartMeals();
+          savePlanToStorage();
+          renderDailyPlan();
+          showToast('இன்றைய கையிருப்புக்கான காலை & இரவு உணவுகள் தயார்!', 'success');
+          return;
+        }
+
+        const ingredientsList = [...state.selectedIngredients].join(', ');
+        const prompt = `
+நீங்கள் ஒரு தமிழ் சமையல் நிபுணர்.
+பயனரிடம் இன்று கையிருப்பில் உள்ள பொருட்களை மட்டுமே பயன்படுத்தி காலை உணவிற்கு 4 விருப்பங்களும், இரவு உணவிற்கு 4 விருப்பங்களும் தரவும்.
+
+- கையிருப்புப் பொருட்கள்: ${ingredientsList}
+- உணவு வகை: ${state.diet}
+- காரம்: ${state.spiceLevel}
+- நபர்கள்: ${state.peopleCount} நபர்கள்
+
+கீழே உள்ள JSON வடிவத்தில் மட்டும் தூய தமிழில் பதிலளிக்கவும்:
+{
+  "breakfast": [
+    {
+      "id": "b1",
+      "name": "உணவின் பெயர்",
+      "prepTime": "20 நிமிடம்",
+      "usedIngredients": ["பொருள் 1", "பொருள் 2"],
+      "shortNote": "சிறிய விளக்கம்",
+      "ingredients": ["பொருள் 1 - அளவு", "பொருள் 2 - அளவு"],
+      "steps": ["படி 1...", "படி 2..."]
+    }
+  ],
+  "dinner": [
+    {
+      "id": "d1",
+      "name": "இரவு உணவின் பெயர்",
+      "prepTime": "25 நிமிடம்",
+      "usedIngredients": ["பொருள் 1", "பொருள் 2"],
+      "shortNote": "சிறிய விளக்கம்",
+      "ingredients": ["பொருள் 1 - அளவு", "பொருள் 2 - அளவு"],
+      "steps": ["படி 1...", "படி 2..."]
+    }
+  ]
+}
+        `.trim();
+
+        setLoadingState(true);
+        try {
+          const result = await callGeminiWithFallback(prompt);
+          if (!result || !Array.isArray(result.breakfast) || !Array.isArray(result.dinner)) {
+            throw new Error('Invalid AI JSON');
+          }
+          state.dailyPlan = result;
+          savePlanToStorage();
+          renderDailyPlan();
+          showToast('AI மூலம் இன்றைய உணவுப் பரிந்துரை உருவாக்கப்பட்டது!', 'success');
+        } catch (err) {
+          console.warn('Falling back to offline recipe engine:', err);
+          state.dailyPlan = generateOfflineSmartMeals();
+          savePlanToStorage();
+          renderDailyPlan();
+          showToast('உள்ளமைக்கப்பட்ட சமையல் தொகுப்பு மூலம் உணவுகள் உருவாக்கப்பட்டன!', 'info');
+        } finally {
+          setLoadingState(false);
+        }
+      }
+
+      function setLoadingState(isLoading) {
+        const banner = document.getElementById('loading-banner');
+        const btns = [document.getElementById('main-generate-btn'), document.getElementById('sidebar-generate-btn')];
+        if (banner) banner.classList.toggle('hidden', !isLoading);
+        btns.forEach(btn => {
+          if (!btn) return;
+          btn.disabled = isLoading;
+          btn.classList.toggle('opacity-60', isLoading);
+        });
+      }
+
+      // ==========================================
+      // 9. RENDER BREAKFAST & DINNER CARDS
+      // ==========================================
+      function renderDailyPlan() {
+        const grid = document.getElementById('daily-meal-grid');
+        const emptyState = document.getElementById('empty-state');
+        if (!grid || !emptyState) return;
+
+        const hasBreakfast = Array.isArray(state.dailyPlan.breakfast) && state.dailyPlan.breakfast.length > 0;
+        const hasDinner = Array.isArray(state.dailyPlan.dinner) && state.dailyPlan.dinner.length > 0;
+
+        if (!hasBreakfast && !hasDinner) {
+          grid.classList.add('hidden');
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+        grid.classList.remove('hidden');
+
+        document.getElementById('breakfast-count-badge').textContent = `${state.dailyPlan.breakfast.length} வகைகள்`;
+        document.getElementById('dinner-count-badge').textContent = `${state.dailyPlan.dinner.length} வகைகள்`;
+
+        renderMealColumn('breakfast', state.dailyPlan.breakfast, document.getElementById('breakfast-options-list'));
+        renderMealColumn('dinner', state.dailyPlan.dinner, document.getElementById('dinner-options-list'));
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function renderMealColumn(mealType, items, container) {
+        if (!container) return;
+        const isBreakfast = mealType === 'breakfast';
+
+        container.innerHTML = items.map((meal, idx) => {
+          const usedTags = (meal.usedIngredients || [])
+            .map(ing => `<span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-[10px]">${escapeHtml(ing)}</span>`)
+            .join('');
+
+          return `
+            <div class="rounded-xl border border-gray-200 bg-white hover:border-amber-300 p-2.5 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold text-gray-900">${idx + 1}. ${escapeHtml(meal.name)}</div>
+                  ${meal.shortNote ? `<p class="text-[11px] text-gray-500 mt-0.5 line-clamp-1">${escapeHtml(meal.shortNote)}</p>` : ''}
+                </div>
+                <span class="text-[10px] font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md shrink-0">
+                  ${escapeHtml(meal.prepTime || '20 நிமிடம்')}
+                </span>
+              </div>
+
+              <div class="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between gap-1.5 flex-wrap">
+                <div class="flex flex-wrap gap-1">${usedTags}</div>
+                <div class="flex items-center gap-1.5 ml-auto">
+                  <button
+                    type="button"
+                    data-cook-meal="${mealType}:${idx}"
+                    class="px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 transition"
+                  >
+                    இதைச் சமைத்தேன் (கழி)
+                  </button>
+                  <button
+                    type="button"
+                    data-view-recipe="${mealType}:${idx}"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white transition ${isBreakfast ? 'bg-orange-600 hover:bg-orange-700' : 'bg-indigo-600 hover:bg-indigo-700'}"
+                  >
+                    செய்முறை பார்
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ==========================================
+      // 10. RECIPE MODAL & STOCK DEDUCTION
+      // ==========================================
+      function scaleIngredientLine(line, servings) {
+        const ratio = servings / 4;
+        if (Math.abs(ratio - 1) < 0.05) return line;
+        return line.replace(/(\d+(\.\d+)?)/g, match => {
+          const num = parseFloat(match);
+          if (isNaN(num)) return match;
+          const scaled = Math.round(num * ratio * 10) / 10;
+          return String(scaled);
+        });
+      }
+
+      function openRecipeViewer(mealType, index) {
+        const list = state.dailyPlan[mealType] || [];
+        const meal = list[index];
+        if (!meal) return;
+
+        state.activeModalMeal = { mealType, index, meal };
+
+        const mealLabel = mealType === 'breakfast' ? 'இன்றைய காலை உணவு' : 'இன்றைய இரவு உணவு';
+        document.getElementById('recipe-modal-badge').textContent = mealLabel;
+        document.getElementById('recipe-modal-title').textContent = meal.name;
+        document.getElementById('recipe-servings-info').textContent = `${state.peopleCount} நபர்களுக்கான அளவு`;
+
+        const ingredientsList = (meal.ingredients && meal.ingredients.length > 0)
+          ? meal.ingredients.map(i => scaleIngredientLine(i, state.peopleCount))
+          : (meal.usedIngredients || []).map(i => `${i} - தேவையான அளவு (${state.peopleCount} நபர்களுக்கு)`);
+
+        const stepsList = (meal.steps && meal.steps.length > 0)
+          ? meal.steps
+          : [
+              `${meal.name} செய்வதற்குத் தேவையான பொருட்களைத் தயாராக எடுத்து வைக்கவும்.`,
+              `வாணலியில் எண்ணெய் ஊற்றி கடுகு, சீரகம் தாளித்து காய்கறிகள் மற்றும் மசாலா சேர்த்து வதக்கவும்.`,
+              `தேவையான தண்ணீர் மற்றும் உப்பு சேர்த்து நன்கு வேக வைத்து சூடாகப் பரிமாறவும்.`
+            ];
+
+        const body = document.getElementById('recipe-modal-body');
+        body.innerHTML = `
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-semibold border border-amber-200">
+              நேரம்: ${escapeHtml(meal.prepTime || '20 நிமிடம்')}
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-green-50 text-green-800 font-semibold border border-green-200">
+              காரம்: ${escapeHtml(state.spiceLevel)}
+            </span>
+          </div>
+
+          <div class="bg-gray-50 rounded-xl p-3 border border-gray-200">
+            <h4 class="font-bold text-gray-900 mb-2 flex items-center gap-1.5 text-xs sm:text-sm">
+              <i data-lucide="list-checks" class="w-4 h-4 text-amber-600"></i>
+              <span>தேவையான பொருட்கள் (${state.peopleCount} நபர்களுக்கு)</span>
+            </h4>
+            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-gray-700 text-xs">
+              ${ingredientsList.map(ing => `<li class="flex items-start gap-1.5"><span class="text-amber-600 font-bold">•</span><span>${escapeHtml(ing)}</span></li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="font-bold text-gray-900 flex items-center gap-1.5 text-xs sm:text-sm">
+              <i data-lucide="flame" class="w-4 h-4 text-amber-600"></i>
+              <span>செய்முறை விளக்கம்</span>
+            </h4>
+            <div class="space-y-2">
+              ${stepsList.map((step, i) => `
+                <div class="flex gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                  <p class="text-gray-700">${escapeHtml(step)}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        state.currentModalRecipeText = [
+          `உணவு: ${meal.name} (${state.peopleCount} நபர்களுக்கு)`,
+          `\nதேவையான பொருட்கள்:\n${ingredientsList.map(i => `- ${i}`).join('\n')}`,
+          `\nசெய்முறை:\n${stepsList.map((s, i) => `${i + 1}. ${s}`).join('\n')}`
+        ].join('\n');
+
+        const modal = document.getElementById('recipe-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function closeRecipeModal() {
+        const modal = document.getElementById('recipe-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        state.activeModalMeal = null;
+      }
+
+      function deductMealFromStock(mealType, index) {
+        const list = state.dailyPlan[mealType] || [];
+        const meal = list[index];
+        if (!meal) return;
+
+        const used = meal.usedIngredients || [];
+        let deductedCount = 0;
+
+        used.forEach(item => {
+          if (state.selectedIngredients.has(item) && !STAPLE_INGREDIENTS.has(item)) {
+            state.selectedIngredients.delete(item);
+            if (!state.shoppingList.includes(item)) {
+              state.shoppingList.unshift(item);
+            }
+            deductedCount++;
+          }
+        });
+
+        savePantryToStorage();
+        saveShoppingToStorage();
+        renderIngredientCategories();
+        renderShoppingList();
+        updateSelectedCountUI();
+        closeRecipeModal();
+
+        if (deductedCount > 0) {
+          showToast(`"${meal.name}" சமைக்கப்பட்டது! ${deductedCount} பொருட்கள் கையிருப்பிலிருந்து கழிக்கப்பட்டு வாங்க வேண்டிய பட்டியலில் சேர்க்கப்பட்டன.`, 'success');
+        } else {
+          showToast(`"${meal.name}" சமைத்ததாகப் பதிவு செய்யப்பட்டது!`, 'success');
+        }
+      }
+
+      function copyCurrentRecipe() {
+        if (!state.currentModalRecipeText) return;
+        const textarea = document.createElement('textarea');
+        textarea.value = state.currentModalRecipeText;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast('செய்முறை நகலெடுக்கப்பட்டது!', 'success');
+        } catch (err) {
+          showToast('நகலெடுக்க முடியவில்லை.', 'error');
+        }
+        document.body.removeChild(textarea);
+      }
+
+      // ==========================================
+      // 11. UTILITIES
+      // ==========================================
+      function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        const colors = {
+          success: 'bg-green-800 text-white border-green-700',
+          error: 'bg-red-800 text-white border-red-700',
+          info: 'bg-gray-900 text-white border-gray-800'
+        };
+
+        toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl shadow-lg border text-xs font-medium flex items-center justify-between gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.innerHTML = `
+          <span>${escapeHtml(message)}</span>
+          <button type="button" class="toast-close text-white/70 hover:text-white font-bold">&times;</button>
+        `;
+        toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
+
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 300);
+        }, 3500);
+      }
+
+      // ==========================================
+      // 12. BIND ALL EVENT LISTENERS ON DOMContentLoaded
+      // ==========================================
+      function bindAllEvents() {
+        // Top & Sidebar Toggle Buttons
+        const topToggle = document.getElementById('top-sidebar-toggle-btn');
+        if (topToggle) topToggle.addEventListener('click', () => toggleSidebar());
+
+        const sidebarClose = document.getElementById('sidebar-close-btn');
+        if (sidebarClose) sidebarClose.addEventListener('click', () => toggleSidebar(false));
+
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (backdrop) backdrop.addEventListener('click', () => toggleSidebar(false));
+
+        const pantryStripEdit = document.getElementById('pantry-strip-edit-btn');
+        if (pantryStripEdit) pantryStripEdit.addEventListener('click', () => toggleSidebar(true));
+
+        // Mobile Bottom Navigation Bar
+        document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.nav;
+            if (target) handleMobileNav(target);
+          });
+        });
+
+        // Sidebar API Module
+        const apiPanelToggle = document.getElementById('api-panel-toggle-btn');
+        if (apiPanelToggle) apiPanelToggle.addEventListener('click', () => toggleSidebarApiPanel());
+
+        const toggleVisBtn = document.getElementById('toggle-api-visibility-btn');
+        if (toggleVisBtn) {
+          toggleVisBtn.addEventListener('click', () => {
+            const inp = document.getElementById('gemini-api-key-input');
+            if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+          });
+        }
+
+        const saveApiBtn = document.getElementById('save-api-key-btn');
+        if (saveApiBtn) saveApiBtn.addEventListener('click', saveApiKey);
+
+        const removeApiBtn = document.getElementById('remove-api-key-btn');
+        if (removeApiBtn) removeApiBtn.addEventListener('click', removeApiKey);
+
+        // Pantry Category Filter Tabs (Delegation)
+        const catTabs = document.getElementById('category-filter-tabs');
+        if (catTabs) {
+          catTabs.addEventListener('click', e => {
+            const btn = e.target.closest('[data-cat-tab]');
+            if (!btn) return;
+            state.activeCategoryTab = btn.dataset.catTab;
+            renderCategoryFilterTabs();
+            renderIngredientCategories();
+          });
+        }
+
+        // Pantry Search & Clear Search
+        const searchInput = document.getElementById('ingredient-search-input');
+        if (searchInput) searchInput.addEventListener('input', renderIngredientCategories);
+
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+        if (clearSearchBtn) {
+          clearSearchBtn.addEventListener('click', () => {
+            if (searchInput) searchInput.value = '';
+            renderIngredientCategories();
+          });
+        }
+
+        // Custom Ingredient Form
+        const customForm = document.getElementById('custom-ingredient-form');
+        if (customForm) {
+          customForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const inp = document.getElementById('custom-ingredient-input');
+            const val = inp ? inp.value.trim() : '';
+            if (!val) return;
+            if (!state.customIngredients.includes(val)) state.customIngredients.unshift(val);
+            state.selectedIngredients.add(val);
+            inp.value = '';
+            savePantryToStorage();
+            renderIngredientCategories();
+            updateSelectedCountUI();
+            showToast(`"${val}" கையிருப்பில் சேர்க்கப்பட்டது!`, 'success');
+          });
+        }
+
+        // Pantry Reset / Basic Essentials
+        const selectBasicsBtn = document.getElementById('select-basics-btn');
+        if (selectBasicsBtn) selectBasicsBtn.addEventListener('click', () => selectBasicEssentials(true));
+
+        const clearAllBtn = document.getElementById('clear-all-ingredients-btn');
+        if (clearAllBtn) clearAllBtn.addEventListener('click', clearAllIngredients);
+
+        // Pantry Chips Delegation (Toggle & Delete Custom)
+        const categoriesBox = document.getElementById('ingredient-categories');
+        if (categoriesBox) {
+          categoriesBox.addEventListener('click', e => {
+            const delSpan = e.target.closest('[data-delete-custom]');
+            if (delSpan) {
+              e.stopPropagation();
+              const item = delSpan.dataset.deleteCustom;
+              state.customIngredients = state.customIngredients.filter(i => i !== item);
+              state.selectedIngredients.delete(item);
+              savePantryToStorage();
+              renderIngredientCategories();
+              updateSelectedCountUI();
+              return;
+            }
+            const chipBtn = e.target.closest('[data-toggle-ing]');
+            if (chipBtn) {
+              toggleIngredient(chipBtn.dataset.toggleIng);
+            }
+          });
+        }
+
+        // Active Pantry Summary Strip Quick Remove (Delegation)
+        const activePills = document.getElementById('active-pantry-pills');
+        if (activePills) {
+          activePills.addEventListener('click', e => {
+            const pill = e.target.closest('[data-quick-remove-ing]');
+            if (pill) toggleIngredient(pill.dataset.quickRemoveIng);
+          });
+        }
+
+        // Shopping List Form & Delegation
+        const shoppingForm = document.getElementById('shopping-item-form');
+        if (shoppingForm) {
+          shoppingForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const inp = document.getElementById('shopping-item-input');
+            const val = inp ? inp.value.trim() : '';
+            if (!val) return;
+            if (!state.shoppingList.includes(val)) {
+              state.shoppingList.unshift(val);
+              saveShoppingToStorage();
+              renderShoppingList();
+              showToast(`"${val}" வாங்க வேண்டிய பட்டியலில் சேர்க்கப்பட்டது.`, 'info');
+            }
+            inp.value = '';
+          });
+        }
+
+        const shoppingBox = document.getElementById('shopping-list-container');
+        if (shoppingBox) {
+          shoppingBox.addEventListener('click', e => {
+            const restoreBtn = e.target.closest('[data-restore-shopping]');
+            if (restoreBtn) {
+              const item = restoreBtn.dataset.restoreShopping;
+              state.shoppingList = state.shoppingList.filter(i => i !== item);
+              state.selectedIngredients.add(item);
+              const isKnown = DEFAULT_CATEGORIES.some(c => c.items.includes(item)) || state.customIngredients.includes(item);
+              if (!isKnown) state.customIngredients.unshift(item);
+              saveShoppingToStorage();
+              savePantryToStorage();
+              renderShoppingList();
+              renderIngredientCategories();
+              updateSelectedCountUI();
+              showToast(`"${item}" வாங்கப்பட்டு கையிருப்பில் சேர்க்கப்பட்டது!`, 'success');
+              return;
+            }
+
+            const removeBtn = e.target.closest('[data-remove-shopping]');
+            if (removeBtn) {
+              const item = removeBtn.dataset.removeShopping;
+              state.shoppingList = state.shoppingList.filter(i => i !== item);
+              saveShoppingToStorage();
+              renderShoppingList();
+            }
+          });
+        }
+
+        // Preferences: Diet, Spice Level, Servings +/-
+        const dietBox = document.getElementById('diet-selector');
+        if (dietBox) {
+          dietBox.addEventListener('click', e => {
+            const btn = e.target.closest('.diet-btn');
+            if (!btn) return;
+            state.diet = btn.dataset.diet;
+            applyPreferencesToUI();
+            savePreferencesToStorage();
+          });
+        }
+
+        const spiceBox = document.getElementById('spice-selector');
+        if (spiceBox) {
+          spiceBox.addEventListener('click', e => {
+            const btn = e.target.closest('.spice-btn');
+            if (!btn) return;
+            state.spiceLevel = btn.dataset.spice;
+            applyPreferencesToUI();
+            savePreferencesToStorage();
+          });
+        }
+
+        const minusBtn = document.getElementById('people-minus-btn');
+        if (minusBtn) {
+          minusBtn.addEventListener('click', () => {
+            if (state.peopleCount > 1) {
+              state.peopleCount--;
+              applyPreferencesToUI();
+              savePreferencesToStorage();
+            }
+          });
+        }
+
+        const plusBtn = document.getElementById('people-plus-btn');
+        if (plusBtn) {
+          plusBtn.addEventListener('click', () => {
+            if (state.peopleCount < 12) {
+              state.peopleCount++;
+              applyPreferencesToUI();
+              savePreferencesToStorage();
+            }
+          });
+        }
+
+        // Generate Meals Buttons
+        ['main-generate-btn', 'sidebar-generate-btn', 'empty-generate-btn'].forEach(id => {
+          const btn = document.getElementById(id);
+          if (btn) btn.addEventListener('click', generateDailyPlan);
+        });
+
+        // Meal Cards Event Delegation (View Recipe & Cooked/Deduct Stock)
+        const mealGrid = document.getElementById('daily-meal-grid');
+        if (mealGrid) {
+          mealGrid.addEventListener('click', e => {
+            const viewBtn = e.target.closest('[data-view-recipe]');
+            if (viewBtn) {
+              const [mealType, idxStr] = viewBtn.dataset.viewRecipe.split(':');
+              openRecipeViewer(mealType, parseInt(idxStr, 10));
+              return;
+            }
+
+            const cookBtn = e.target.closest('[data-cook-meal]');
+            if (cookBtn) {
+              const [mealType, idxStr] = cookBtn.dataset.cookMeal.split(':');
+              deductMealFromStock(mealType, parseInt(idxStr, 10));
+            }
+          });
+        }
+
+        // Recipe Modal Buttons
+        const modalCloseX = document.getElementById('modal-close-x-btn');
+        if (modalCloseX) modalCloseX.addEventListener('click', closeRecipeModal);
+
+        const modalCloseFooter = document.getElementById('modal-close-footer-btn');
+        if (modalCloseFooter) modalCloseFooter.addEventListener('click', closeRecipeModal);
+
+        const modalCopyBtn = document.getElementById('modal-copy-recipe-btn');
+        if (modalCopyBtn) modalCopyBtn.addEventListener('click', copyCurrentRecipe);
+
+        const modalDeductBtn = document.getElementById('modal-deduct-stock-btn');
+        if (modalDeductBtn) {
+          modalDeductBtn.addEventListener('click', () => {
+            if (state.activeModalMeal) {
+              deductMealFromStock(state.activeModalMeal.mealType, state.activeModalMeal.index);
+            }
+          });
+        }
+      }
+
+      // ==========================================
+      // 13. INITIALIZE APPLICATION
+      // ==========================================
+      document.addEventListener('DOMContentLoaded', () => {
+        initGitHubPagesSingleFilePwa();
+        loadStateFromStorage();
+        renderCategoryFilterTabs();
+        renderIngredientCategories();
+        renderShoppingList();
+        updateSelectedCountUI();
+        updateApiStatusIndicator();
+        applyPreferencesToUI();
+        if (!state.dailyPlan.breakfast.length && !state.dailyPlan.dinner.length) {
+          state.dailyPlan = generateOfflineSmartMeals();
+          savePlanToStorage();
+        }
+        renderDailyPlan();
+        bindAllEvents();
+        if (window.lucide) window.lucide.createIcons();
+      });
+    })();
+  </script>
+</body>
+</html>
